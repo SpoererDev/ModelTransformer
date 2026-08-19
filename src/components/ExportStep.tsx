@@ -158,7 +158,7 @@ export const ExportStep = ({ exportState, setExportState, modelData }: ExportSte
     const rawName = data.project_info?.name || 'modelo';
     const cleanName = rawName.replace(/[^a-zA-Z0-9_.-]/g, '_');
     const defaultName = `${cleanName}_processed.json`;
-    
+
     // Intentar usar File System Access API para elegir la carpeta y nombre
     if ('showSaveFilePicker' in window) {
       try {
@@ -181,7 +181,7 @@ export const ExportStep = ({ exportState, setExportState, modelData }: ExportSte
         console.error('Error con showSaveFilePicker, usando fallback de descarga:', err);
       }
     }
-    
+
     // Fallback: descarga normal del navegador
     const jsonString = JSON.stringify(data, null, 4);
     const blob = new Blob([jsonString], { type: 'application/json' });
@@ -245,7 +245,7 @@ export const ExportStep = ({ exportState, setExportState, modelData }: ExportSte
         setModalStatus('modeling_success');
         setDownloadCompleted(true);
         setExportState(prev => ({ ...prev, completed: true }));
-        
+
         if (saveJson && modelData) {
           await saveJsonToFile(modelData);
         }
@@ -307,8 +307,8 @@ export const ExportStep = ({ exportState, setExportState, modelData }: ExportSte
               <label
                 onClick={() => handleFormatChange('rvt')}
                 className={`cursor-pointer relative flex items-start gap-4 p-4 rounded-lg border transition-all duration-200 ${exportState.format === 'rvt'
-                    ? 'bg-primary-fixed border-primary/20 ring-1 ring-primary/10'
-                    : 'bg-surface-container-lowest hover:bg-surface-container border-outline-variant/15'
+                  ? 'bg-primary-fixed border-primary/20 ring-1 ring-primary/10'
+                  : 'bg-surface-container-lowest hover:bg-surface-container border-outline-variant/15'
                   }`}
               >
                 <div className="pt-1">
@@ -335,8 +335,8 @@ export const ExportStep = ({ exportState, setExportState, modelData }: ExportSte
               <label
                 onClick={() => handleFormatChange('edb')}
                 className={`cursor-pointer relative flex items-start gap-4 p-4 rounded-lg border transition-all duration-200 ${exportState.format === 'edb'
-                    ? 'bg-primary-fixed border-primary/20 ring-1 ring-primary/10'
-                    : 'bg-surface-container-lowest hover:bg-surface-container border-outline-variant/15'
+                  ? 'bg-primary-fixed border-primary/20 ring-1 ring-primary/10'
+                  : 'bg-surface-container-lowest hover:bg-surface-container border-outline-variant/15'
                   }`}
               >
                 <div className="pt-1">
@@ -363,8 +363,8 @@ export const ExportStep = ({ exportState, setExportState, modelData }: ExportSte
               <label
                 onClick={() => handleFormatChange('ifc')}
                 className={`cursor-pointer relative flex items-start gap-4 p-4 rounded-lg border transition-all duration-200 ${exportState.format === 'ifc'
-                    ? 'bg-primary-fixed border-primary/20 ring-1 ring-primary/10'
-                    : 'bg-surface-container-lowest hover:bg-surface-container border-outline-variant/15'
+                  ? 'bg-primary-fixed border-primary/20 ring-1 ring-primary/10'
+                  : 'bg-surface-container-lowest hover:bg-surface-container border-outline-variant/15'
                   }`}
               >
                 <div className="pt-1">
@@ -394,9 +394,9 @@ export const ExportStep = ({ exportState, setExportState, modelData }: ExportSte
             <div className="flex flex-col gap-4 mt-2 border-t border-outline-variant/15 pt-4">
               <h3 className="font-body text-sm font-semibold text-on-surface">Opciones de ETABS</h3>
               <div className="flex flex-col gap-4">
-                
+
                 {/* Exportar Materiales */}
-                <div 
+                <div
                   className="flex items-start gap-3 cursor-pointer group"
                   title="Si no se selecciona se considerarán todos los elementos con el mismo material"
                 >
@@ -420,7 +420,7 @@ export const ExportStep = ({ exportState, setExportState, modelData }: ExportSte
                 </div>
 
                 {/* Modificar Nombre Secciones */}
-                <div 
+                <div
                   className="flex items-start gap-3 cursor-pointer group"
                   title="Ajusta el nombre de las secciones a los nombres definidos en el template de Etabs"
                 >
@@ -444,7 +444,7 @@ export const ExportStep = ({ exportState, setExportState, modelData }: ExportSte
                 </div>
 
                 {/* Guardar JSON */}
-                <div 
+                <div
                   className="flex items-start gap-3 cursor-pointer group"
                   title="Permite también guardar un archivo Json con la información del modelo en una carpeta que definas"
                 >
@@ -484,9 +484,8 @@ export const ExportStep = ({ exportState, setExportState, modelData }: ExportSte
           <button
             onClick={handleExportClick}
             disabled={downloading}
-            className={`w-full py-3 px-4 text-on-primary font-body font-semibold text-sm rounded-DEFAULT transition-all flex justify-center items-center gap-2 shadow-sm cursor-pointer hover:scale-[0.99] active:scale-[0.97] relative overflow-hidden ${
-              downloading ? 'bg-primary-container cursor-not-allowed opacity-80' : 'bg-primary hover:opacity-95'
-            }`}
+            className={`w-full py-3 px-4 text-on-primary font-body font-semibold text-sm rounded-DEFAULT transition-all flex justify-center items-center gap-2 shadow-sm cursor-pointer hover:scale-[0.99] active:scale-[0.97] relative overflow-hidden ${downloading ? 'bg-primary-container cursor-not-allowed opacity-80' : 'bg-primary hover:opacity-95'
+              }`}
           >
             {/* Loading slide progress bar inside button */}
             {downloading && (
