@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import type { FileDetails, JsonModelData } from '../types';
 import { UploadFileIcon, CheckCircleIcon, SyncIcon, DownloadIcon } from './Icons';
+import { localConnectorUrl } from '../config/endpoints';
 
 interface UploadStepProps {
   onFileUploaded: (file: FileDetails, data: JsonModelData) => void;
@@ -23,7 +24,7 @@ export const UploadStep = ({ onFileUploaded, fileDetails, onClearFile }: UploadS
     setError('');
     
     try {
-      const response = await fetch('http://127.0.0.1:18290/api/getRevit');
+      const response = await fetch(localConnectorUrl('/api/getRevit'));
       
       if (!response.ok) {
         if (response.status === 404) {
@@ -81,7 +82,7 @@ export const UploadStep = ({ onFileUploaded, fileDetails, onClearFile }: UploadS
     setError('');
     
     try {
-      const response = await fetch('http://127.0.0.1:18290/api/getEtabs');
+      const response = await fetch(localConnectorUrl('/api/getEtabs'));
       
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}));

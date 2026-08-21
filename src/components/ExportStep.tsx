@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { ExportState, JsonModelData } from '../types';
+import { localConnectorUrl } from '../config/endpoints';
 import {
   InfoIcon,
   DownloadIcon,
@@ -203,7 +204,7 @@ export const ExportStep = ({ exportState, setExportState, modelData }: ExportSte
 
     try {
       // 1. Connect to active ETABS session via local agent
-      const connectResponse = await fetch('http://127.0.0.1:18290/api/connect', {
+      const connectResponse = await fetch(localConnectorUrl('/api/connect'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
       });
@@ -228,7 +229,7 @@ export const ExportStep = ({ exportState, setExportState, modelData }: ExportSte
       };
 
       // 3. Send payload to local agent modelar endpoint
-      const modelarResponse = await fetch('http://127.0.0.1:18290/api/modelar', {
+      const modelarResponse = await fetch(localConnectorUrl('/api/modelar'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
