@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { ProcessingParams, FiltersState, JsonModelData } from '../types';
+import { backendApiUrl } from '../config/endpoints';
 import { 
   MemoryIcon, 
   ExpandMoreIcon, 
@@ -173,7 +174,7 @@ export const ProcessStep = ({ params, setParams, onProcessCompleted, modelData, 
         splitWallsHorizontal: params.processes.splitWallsHorizontal
       };
 
-      const response = await fetch('http://127.0.0.1:8000/procesar', {
+      const response = await fetch(backendApiUrl('/procesar'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

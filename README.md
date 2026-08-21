@@ -42,6 +42,16 @@ Empaqueta React de forma optimizada para obtener el mejor rendimiento.
 El build es minificado y los nombres de archivo incluyen los hashes.\
 ¡Tu aplicación está lista para ser desplegada!
 
+## Configuración de servicios
+
+Copia `.env.example` a `.env.local` para desarrollo. `VITE_BACKEND_API_URL`
+apunta a la API de Revit2Etabs y `VITE_LOCAL_CONNECTOR_URL` apunta al agente
+que corre en el equipo del usuario. En Vercel configura
+`VITE_BACKEND_API_URL` para Production y Preview antes de construir el sitio.
+
+El conector permanece en `http://127.0.0.1:18290`; no se despliega en Vercel
+porque usa las APIs COM de Revit y ETABS instaladas en Windows.
+
 ### `npm run lint`
 
 Ejecuta ESLint para analizar el código en busca de problemas.
