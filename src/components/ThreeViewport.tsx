@@ -145,6 +145,19 @@ export const ThreeViewport = ({
       });
     }
 
+    if (modelData.elements.columns) {
+      modelData.elements.columns.forEach(col => {
+        if (col.location?.start) {
+          bbox.expandByPoint(convertCoords(col.location.start[0], col.location.start[1], col.location.start[2]));
+          hasPoints = true;
+        }
+        if (col.location?.end) {
+          bbox.expandByPoint(convertCoords(col.location.end[0], col.location.end[1], col.location.end[2]));
+          hasPoints = true;
+        }
+      });
+    }
+
     const center = new THREE.Vector3();
     let maxDim = 40;
 
@@ -164,7 +177,7 @@ export const ThreeViewport = ({
   const [sceneInstance, setSceneInstance] = useState<THREE.Scene | null>(null);
   const [cubeTransform, setCubeTransform] = useState('rotateX(0deg) rotateY(0deg)');
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
-  const [renderedCounts, setRenderedCounts] = useState({ walls: 0, beams: 0, slabs: 0 });
+  const [renderedCounts, setRenderedCounts] = useState({ walls: 0, beams: 0, slabs: 0, columns: 0 });
   const [errorLog, setErrorLog] = useState<string | null>(null);
 
   const [polygonCount, setPolygonCount] = useState<number>(0);
@@ -177,7 +190,7 @@ export const ThreeViewport = ({
   
   const [selectedLevelId, setSelectedLevelId] = useState<string>('3d');
   const [selectedGridName, setSelectedGridName] = useState<string>('none');
-  const [selectedElements, setSelectedElements] = useState<{ id: string; type: 'wall' | 'beam' | 'slab'; data: any }[]>([]);
+  const [selectedElements, setSelectedElements] = useState<{ id: string; type: 'wall' | 'beam' | 'slab' | 'column'; data: any }[]>([]);
   const selectedElement = selectedElements[selectedElements.length - 1] || null;
   const [selectionBox, setSelectionBox] = useState<{ startX: number; startY: number; currentX: number; currentY: number } | null>(null);
   const [optionPalette, setOptionPalette] = useState<{ x: number; y: number; visible: boolean; elementId: string } | null>(null);
@@ -221,7 +234,7 @@ export const ThreeViewport = ({
     hiddenElementIdsRef.current = hiddenElementIds;
   }, [hiddenElementIds]);
 
-  const selectedElementsRef = useRef<{ id: string; type: 'wall' | 'beam' | 'slab'; data: any }[]>([]);
+  const selectedElementsRef = useRef<{ id: string; type: 'wall' | 'beam' | 'slab' | 'column'; data: any }[]>([]);
   useEffect(() => {
     selectedElementsRef.current = selectedElements;
   }, [selectedElements]);
@@ -285,7 +298,7 @@ export const ThreeViewport = ({
     if (selectedElements.length === 0) return;
     const newHidden = new Set<string>(hiddenElementIds);
     sceneInstance?.traverse((obj) => {
-      if (obj.userData && obj.userData.id && (obj.userData.type === 'wall' || obj.userData.type === 'beam' || obj.userData.type === 'slab')) {
+      if (obj.userData && obj.userData.id && (obj.userData.type === 'wall' || obj.userData.type === 'beam' || obj.userData.type === 'slab' || obj.userData.type === 'column')) {
         if (!selectedElements.some(el => el.id === obj.userData.id)) {
           newHidden.add(obj.userData.id);
         }
@@ -1002,7 +1015,7 @@ export const ThreeViewport = ({
 
           const isLeftToRight = pointerDownX <= event.clientX;
 
-          const found: { id: string; type: 'wall' | 'beam' | 'slab'; data: any }[] = [];
+          const found: { id: string; type: 'wall' | 'beam' | 'slab' | 'column'; data: any }[] = [];
 
           scene.traverse((obj) => {
             const isItemVisible = isInvertedVisualizationRef.current
@@ -1011,7 +1024,7 @@ export const ThreeViewport = ({
             if (
               obj.userData &&
               obj.userData.id &&
-              (obj.userData.type === 'wall' || obj.userData.type === 'beam' || obj.userData.type === 'slab') &&
+              (obj.userData.type === 'wall' || obj.userData.type === 'beam' || obj.userData.type === 'slab' || obj.userData.type === 'column') &&
               isItemVisible
             ) {
               const box = new THREE.Box3().setFromObject(obj);
@@ -1138,6 +1151,7 @@ export const ThreeViewport = ({
 
     let wallsCount = 0;
     let beamsCount = 0;
+    let columnsCount = 0;
     let slabsCount = 0;
     setErrorLog(null);
 
@@ -1188,16 +1202,18 @@ export const ThreeViewport = ({
           '#14b8a6', // Teal
         ];
 
-        const getMaterialColor = (matName: string, elementType: 'wall' | 'beam' | 'slab'): string => {
+        const getMaterialColor = (matName: string, elementType: 'wall' | 'beam' | 'slab' | 'column'): string => {
           if (uniqueMaterials.length <= 1) {
             if (elementType === 'wall') return '#94a3b8';
             if (elementType === 'beam') return '#64748b';
+            if (elementType === 'column') return '#475569';
             return '#cbd5e1';
           }
           const index = uniqueMaterials.indexOf(matName);
           if (index <= 0) {
             if (elementType === 'wall') return '#94a3b8';
             if (elementType === 'beam') return '#64748b';
+            if (elementType === 'column') return '#475569';
             return '#cbd5e1';
           }
           return materialColorsList[(index - 1) % materialColorsList.length];
@@ -1215,7 +1231,7 @@ export const ThreeViewport = ({
         };
 
         const getElementColor = (
-          elementType: 'wall' | 'beam' | 'slab',
+          elementType: 'wall' | 'beam' | 'slab' | 'column',
           sectionCodeName: string
         ): string => {
           const sec = modelData.sections.find(s => s.code_name === sectionCodeName);
@@ -1229,6 +1245,8 @@ export const ThreeViewport = ({
                 thickness = sec.parameters.thickness ?? 0.15;
               } else if (elementType === 'beam') {
                 thickness = sec.parameters.width ?? 0.2;
+              } else if (elementType === 'column') {
+                thickness = sec.parameters.width ?? sec.parameters.height ?? sec.parameters.diameter ?? 0.3;
               }
             }
             return getEspesoresColor(thickness);
@@ -1237,6 +1255,7 @@ export const ThreeViewport = ({
           if (visualizationMode === 'tipo') {
             if (elementType === 'wall') return '#8F2C38';
             if (elementType === 'beam') return '#ECB613';
+            if (elementType === 'column') return '#0284c7';
             return '#cbd5e1'; // default slab grey
           }
           
@@ -1573,6 +1592,117 @@ export const ThreeViewport = ({
           });
         }
 
+        // 3.5 Draw Columns
+        if (filters.elements.columnas && modelData.elements.columns) {
+          const checkedColumnsSecs = new Set(
+            (filters.columns || []).filter((s) => s.checked).map((s) => s.name)
+          );
+
+          modelData.elements.columns.forEach((col) => {
+            try {
+              const isHidden = isInvertedVisualization
+                ? !hiddenElementIds.has(col.revit_id)
+                : hiddenElementIds.has(col.revit_id);
+              if (isHidden) return;
+
+              if (selectedLevelId !== '3d') {
+                if (col.level !== selectedLevelId) return;
+              } else {
+                if (!checkedLevels.has(col.level)) return;
+              }
+
+              // Filter by Elevation Grid
+              if (selectedGrid) {
+                const start = col.location?.start;
+                const end = col.location?.end;
+                if (start && end) {
+                  const d1 = getDistanceToGridLine(start[0], start[1], selectedGrid);
+                  const d2 = getDistanceToGridLine(end[0], end[1], selectedGrid);
+                  if (d1 > gridTolerance || d2 > gridTolerance) return;
+
+                  // Overlap check
+                  const tStart = getGridProjectionT(start[0], start[1], selectedGrid);
+                  const tEnd = getGridProjectionT(end[0], end[1], selectedGrid);
+                  if (!intervalsOverlap(Math.min(tStart, tEnd), Math.max(tStart, tEnd), -0.05, 1.05)) return;
+                } else {
+                  return;
+                }
+              }
+
+              if (checkedColumnsSecs.size > 0 && !checkedColumnsSecs.has(col.section)) return;
+
+              // Filter by Thickness
+              const colSec = modelData.sections.find(s => s.code_name === col.section);
+              if (colSec && filters.thickness.columns) {
+                const thickness = (colSec.parameters.width || colSec.parameters.height || colSec.parameters.diameter || 0.3) * 1000;
+                if (thickness < filters.thickness.columns.min || thickness > filters.thickness.columns.max) {
+                  return;
+                }
+              }
+
+              const start = col.location?.start;
+              const end = col.location?.end;
+              if (start && end) {
+                const pStart = convertCoords(start[0], start[1], start[2]);
+                const pEnd = convertCoords(end[0], end[1], end[2]);
+
+                const distance = pStart.distanceTo(pEnd);
+                if (distance < 0.001) return;
+
+                const width = colSec ? (colSec.parameters.width || colSec.parameters.diameter || 0.3) : 0.3;
+                const height = colSec ? (colSec.parameters.height || colSec.parameters.diameter || 0.3) : 0.3;
+
+                // Draw a box geometry connecting start and end
+                const colGeo = new THREE.BoxGeometry(width, height, distance);
+
+                const isSelected = selectedIdsSet.has(col.revit_id);
+                const colMat = new THREE.MeshStandardMaterial({
+                  color: isSelected ? 0x2563eb : getElementColor('column', col.section),
+                  roughness: isSelected ? 0.6 : 0.8,
+                  metalness: isSelected ? 0.2 : 0.1,
+                  transparent: enableTransparency,
+                  opacity: enableTransparency ? 0.65 : 1.0
+                });
+
+                const colMesh = new THREE.Mesh(colGeo, colMat);
+                colMesh.userData = {
+                  id: col.revit_id,
+                  type: 'column',
+                  data: col
+                };
+
+                const shouldAddColEdges = (enableTransparency && (selectedLevelId !== '3d' || selectedGridName !== 'none')) || (isSelected && enableTransparency);
+                if (shouldAddColEdges) {
+                  const edgesGeometry = new THREE.EdgesGeometry(colGeo);
+                  const edgesMaterial = new THREE.LineBasicMaterial({
+                    color: isSelected ? 0x1d4ed8 : 0x1e293b,
+                    linewidth: isSelected ? 2 : 1
+                  });
+                  const edgeSegments = new THREE.LineSegments(edgesGeometry, edgesMaterial);
+                  colMesh.add(edgeSegments);
+                }
+                colMesh.position.copy(pStart).add(pEnd).multiplyScalar(0.5);
+
+                // Orient column mesh to face pEnd from pStart (avoiding gimbal singularity on vertical columns)
+                const dir = new THREE.Vector3().subVectors(pEnd, pStart).normalize();
+                if (Math.abs(dir.y) > 0.999) {
+                  colMesh.up.set(0, 0, -1);
+                } else {
+                  colMesh.up.set(0, 1, 0);
+                }
+                colMesh.lookAt(pEnd);
+
+                colMesh.castShadow = true;
+                colMesh.receiveShadow = true;
+                modelGroup.add(colMesh);
+                columnsCount++;
+              }
+            } catch (e) {
+              console.error('Error drawing column:', col, e);
+            }
+          });
+        }
+
         // 4. Draw Slabs
         if (filters.elements.losas && modelData.elements.slabs) {
           const checkedSlabsSecs = new Set(
@@ -1889,7 +2019,7 @@ export const ThreeViewport = ({
       });
       setPolygonCount(Math.round(polys));
 
-      setRenderedCounts({ walls: wallsCount, beams: beamsCount, slabs: slabsCount });
+      setRenderedCounts({ walls: wallsCount, beams: beamsCount, columns: columnsCount, slabs: slabsCount });
     } catch (err: any) {
       console.error('Geometry update error:', err);
       setErrorLog(err.message || String(err));
@@ -2543,6 +2673,7 @@ export const ThreeViewport = ({
             <>
               <div>Total Walls: {modelData.elements.walls?.length || 0} (Rendered: {renderedCounts.walls})</div>
               <div>Total Beams: {modelData.elements.beams?.length || 0} (Rendered: {renderedCounts.beams})</div>
+              <div>Total Columns: {modelData.elements.columns?.length || 0} (Rendered: {renderedCounts.columns})</div>
               <div>Total Slabs: {modelData.elements.slabs?.length || 0} (Rendered: {renderedCounts.slabs})</div>
               <div>Grids: {modelData.grids?.length || 0} (Visible: {showGrids && filters.elements.grillas ? 'Yes' : 'No'})</div>
               <div>Checked Levels: {filters.levels.filter(l => l.checked).length} / {filters.levels.length}</div>
@@ -2560,6 +2691,7 @@ export const ThreeViewport = ({
                 <div className="mb-2 bg-white/5 p-1.5 rounded border border-white/10 space-y-0.5 text-gray-300">
                   <div>Muros: {selectedElements.filter(el => el.type === 'wall').length}</div>
                   <div>Vigas: {selectedElements.filter(el => el.type === 'beam').length}</div>
+                  <div>Columnas: {selectedElements.filter(el => el.type === 'column').length}</div>
                   <div>Losas: {selectedElements.filter(el => el.type === 'slab').length}</div>
                 </div>
               )}
@@ -2591,7 +2723,7 @@ export const ThreeViewport = ({
                       })()}
                     </>
                   )}
-                  {selectedElement.type === 'beam' && selectedElement.data.location.start && selectedElement.data.location.end && (
+                  {(selectedElement.type === 'beam' || selectedElement.type === 'column') && selectedElement.data.location?.start && selectedElement.data.location?.end && (
                     <>
                       {(() => {
                         const start = selectedElement.data.location.start;
@@ -2600,7 +2732,7 @@ export const ThreeViewport = ({
                         const dy = end[1] - start[1];
                         const dz = end[2] - start[2];
                         const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                        return <div>Longitud: {len.toFixed(2)} m</div>;
+                        return <div>Longitud/Altura: {len.toFixed(2)} m</div>;
                       })()}
                     </>
                   )}
@@ -2620,7 +2752,8 @@ export const ThreeViewport = ({
                           <div>Material: {sec.material}</div>
                           {sec.parameters.thickness !== undefined && <div>Espesor: {sec.parameters.thickness * 1000} mm</div>}
                           {sec.parameters.width !== undefined && <div>Ancho: {sec.parameters.width * 1000} mm</div>}
-                          {sec.parameters.height !== undefined && <div>Peralte: {sec.parameters.height * 1000} mm</div>}
+                          {sec.parameters.height !== undefined && <div>Peralte/Lado: {sec.parameters.height * 1000} mm</div>}
+                          {sec.parameters.diameter !== undefined && <div>Diámetro: {sec.parameters.diameter * 1000} mm</div>}
                         </div>
                       );
                     }

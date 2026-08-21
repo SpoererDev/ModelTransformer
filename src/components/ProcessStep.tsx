@@ -38,6 +38,9 @@ export const ProcessStep = ({ params, setParams, onProcessCompleted, modelData, 
     const checkedBeamsSecs = new Set(
       filters.beams.filter((s) => s.checked).map((s) => s.name)
     );
+    const checkedColumnsSecs = new Set(
+      (filters.columns || []).filter((s) => s.checked).map((s) => s.name)
+    );
     const checkedSlabsSecs = new Set(
       filters.slabs.filter((s) => s.checked).map((s) => s.name)
     );
@@ -91,7 +94,20 @@ export const ProcessStep = ({ params, setParams, onProcessCompleted, modelData, 
     });
 
     // 6. Columnas
-    const filteredColumns = modelData.elements.columns || [];
+    const filteredColumns = (modelData.elements.columns || []).filter((col) => {
+      if (!filters.elements.columnas) return false;
+      if (!checkedLevels.has(col.level)) return false;
+      if (checkedColumnsSecs.size > 0 && !checkedColumnsSecs.has(col.section)) return false;
+
+      const colSec = modelData.sections.find(s => s.code_name === col.section);
+      if (colSec && filters.thickness.columns) {
+        const thickness = (colSec.parameters.width || colSec.parameters.height || colSec.parameters.diameter || 0.3) * 1000;
+        if (thickness < filters.thickness.columns.min || thickness > filters.thickness.columns.max) {
+          return false;
+        }
+      }
+      return true;
+    });
 
     // 7. Grillas (Las grillas de referencia no se eliminan al filtrar, solo se ocultan visualmente)
     const filteredGrids = modelData.grids || [];

@@ -119,8 +119,8 @@ export const ExportStep = ({ exportState, setExportState, modelData }: ExportSte
     }));
 
     const columns = (data.elements?.columns || []).map(c => ({
-      p1: c.location?.start || c.p1 || [0, 0, 0],
-      p2: c.location?.end || c.p2 || [0, 0, 0],
+      p1: c.location?.start || (c as any).p1 || [0, 0, 0],
+      p2: c.location?.end || (c as any).p2 || [0, 0, 0],
       section: c.section
     }));
 

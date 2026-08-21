@@ -25,16 +25,19 @@ export interface FiltersState {
   elements: {
     muros: boolean;
     vigas: boolean;
+    columnas: boolean;
     losas: boolean;
     grillas: boolean;
   };
   levels: LevelsFilter[];
   walls: SectionsFilter[];
   beams: SectionsFilter[];
+  columns: SectionsFilter[];
   slabs: SectionsFilter[];
   thickness: {
     walls: { min: number; max: number };
     beams: { min: number; max: number };
+    columns: { min: number; max: number };
     slabs: { min: number; max: number };
   };
 }
@@ -106,6 +109,7 @@ export interface JsonSection {
     thickness?: number;
     height?: number;
     width?: number;
+    diameter?: number;
     [key: string]: any;
   };
   material: string;
@@ -113,6 +117,16 @@ export interface JsonSection {
 }
 
 export interface JsonBeamElement {
+  revit_id: string;
+  section: string;
+  level: string;
+  location: {
+    start: [number, number, number];
+    end: [number, number, number];
+  };
+}
+
+export interface JsonColumnElement {
   revit_id: string;
   section: string;
   level: string;
@@ -153,9 +167,10 @@ export interface JsonModelData {
   sections: JsonSection[];
   elements: {
     beams: JsonBeamElement[];
-    columns: any[];
+    columns: JsonColumnElement[];
     walls: JsonWallElement[];
     slabs: JsonSlabElement[];
   };
 }
+
 

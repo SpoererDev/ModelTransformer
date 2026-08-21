@@ -12,6 +12,7 @@ interface FiltersStepProps {
   thicknessLimits: {
     walls: { min: number; max: number };
     beams: { min: number; max: number };
+    columns: { min: number; max: number };
     slabs: { min: number; max: number };
   };
   onFilterAndSave: () => void;
@@ -43,7 +44,7 @@ export const FiltersStep = ({ filters, setFilters, thicknessLimits, onFilterAndS
     }));
   };
 
-  const handleSectionToggle = (type: 'walls' | 'beams' | 'slabs', id: string) => {
+  const handleSectionToggle = (type: 'walls' | 'beams' | 'columns' | 'slabs', id: string) => {
     setFilters(prev => ({
       ...prev,
       [type]: (prev[type] as any[]).map((item: any) => 
@@ -52,14 +53,14 @@ export const FiltersStep = ({ filters, setFilters, thicknessLimits, onFilterAndS
     }));
   };
 
-  const setAllSections = (type: 'walls' | 'beams' | 'slabs', checked: boolean) => {
+  const setAllSections = (type: 'walls' | 'beams' | 'columns' | 'slabs', checked: boolean) => {
     setFilters(prev => ({
       ...prev,
       [type]: (prev[type] as any[]).map((item: any) => ({ ...item, checked }))
     }));
   };
 
-  const handleThicknessChange = (type: 'walls' | 'beams' | 'slabs', bound: 'min' | 'max', value: number) => {
+  const handleThicknessChange = (type: 'walls' | 'beams' | 'columns' | 'slabs', bound: 'min' | 'max', value: number) => {
     setFilters(prev => ({
       ...prev,
       thickness: {
@@ -73,16 +74,16 @@ export const FiltersStep = ({ filters, setFilters, thicknessLimits, onFilterAndS
   };
 
   const startDrag = (
-    type: 'walls' | 'beams' | 'slabs',
+    type: 'walls' | 'beams' | 'columns' | 'slabs',
     bound: 'min' | 'max',
     e: ReactMouseEvent<HTMLDivElement> | ReactTouchEvent<HTMLDivElement>
   ) => {
     e.preventDefault();
     const isTouch = 'touches' in e;
     const startX = isTouch ? e.touches[0].clientX : e.clientX;
-    const startVal = filters.thickness[type][bound];
-    const minLimit = thicknessLimits[type].min;
-    const maxLimit = thicknessLimits[type].max;
+    const startVal = filters.thickness[type]?.[bound] ?? (bound === 'min' ? 200 : 1000);
+    const minLimit = thicknessLimits[type]?.min ?? 100;
+    const maxLimit = thicknessLimits[type]?.max ?? 1000;
     const range = maxLimit - minLimit;
     if (range <= 0) return;
 
@@ -101,9 +102,9 @@ export const FiltersStep = ({ filters, setFilters, thicknessLimits, onFilterAndS
       let newValue = Math.round(rawValue / 50) * 50;
 
       if (bound === 'min') {
-        newValue = Math.max(minLimit, Math.min(filters.thickness[type].max, newValue));
+        newValue = Math.max(minLimit, Math.min(filters.thickness[type]?.max ?? maxLimit, newValue));
       } else {
-        newValue = Math.max(filters.thickness[type].min, Math.min(maxLimit, newValue));
+        newValue = Math.max(filters.thickness[type]?.min ?? minLimit, Math.min(maxLimit, newValue));
       }
 
       handleThicknessChange(type, bound, newValue);
@@ -141,6 +142,7 @@ export const FiltersStep = ({ filters, setFilters, thicknessLimits, onFilterAndS
   const [localThickness, setLocalThickness] = useState({
     walls: { min: String(filters.thickness.walls.min), max: String(filters.thickness.walls.max) },
     beams: { min: String(filters.thickness.beams.min), max: String(filters.thickness.beams.max) },
+    columns: { min: String(filters.thickness.columns?.min ?? 200), max: String(filters.thickness.columns?.max ?? 1000) },
     slabs: { min: String(filters.thickness.slabs.min), max: String(filters.thickness.slabs.max) }
   });
 
@@ -148,11 +150,12 @@ export const FiltersStep = ({ filters, setFilters, thicknessLimits, onFilterAndS
     setLocalThickness({
       walls: { min: String(filters.thickness.walls.min), max: String(filters.thickness.walls.max) },
       beams: { min: String(filters.thickness.beams.min), max: String(filters.thickness.beams.max) },
+      columns: { min: String(filters.thickness.columns?.min ?? 200), max: String(filters.thickness.columns?.max ?? 1000) },
       slabs: { min: String(filters.thickness.slabs.min), max: String(filters.thickness.slabs.max) }
     });
   }, [filters.thickness]);
 
-  const handleLocalThicknessChange = (type: 'walls' | 'beams' | 'slabs', bound: 'min' | 'max', value: string) => {
+  const handleLocalThicknessChange = (type: 'walls' | 'beams' | 'columns' | 'slabs', bound: 'min' | 'max', value: string) => {
     setLocalThickness(prev => ({
       ...prev,
       [type]: {
@@ -162,9 +165,9 @@ export const FiltersStep = ({ filters, setFilters, thicknessLimits, onFilterAndS
     }));
   };
 
-  const applyLocalThickness = (type: 'walls' | 'beams' | 'slabs', bound: 'min' | 'max') => {
-    const minLimit = thicknessLimits[type].min;
-    const maxLimit = thicknessLimits[type].max;
+  const applyLocalThickness = (type: 'walls' | 'beams' | 'columns' | 'slabs', bound: 'min' | 'max') => {
+    const minLimit = thicknessLimits[type]?.min ?? 100;
+    const maxLimit = thicknessLimits[type]?.max ?? 1000;
     const rawVal = localThickness[type][bound];
 
     const parsed = parseInt(rawVal, 10);
@@ -173,7 +176,7 @@ export const FiltersStep = ({ filters, setFilters, thicknessLimits, onFilterAndS
         ...prev,
         [type]: {
           ...prev[type],
-          [bound]: String(filters.thickness[type][bound])
+          [bound]: String(filters.thickness[type]?.[bound] ?? (bound === 'min' ? 200 : 1000))
         }
       }));
       return;
@@ -181,9 +184,9 @@ export const FiltersStep = ({ filters, setFilters, thicknessLimits, onFilterAndS
 
     let clampedValue = parsed;
     if (bound === 'min') {
-      clampedValue = Math.max(minLimit, Math.min(filters.thickness[type].max, parsed));
+      clampedValue = Math.max(minLimit, Math.min(filters.thickness[type]?.max ?? maxLimit, parsed));
     } else {
-      clampedValue = Math.max(filters.thickness[type].min, Math.min(maxLimit, parsed));
+      clampedValue = Math.max(filters.thickness[type]?.min ?? minLimit, Math.min(maxLimit, parsed));
     }
 
     handleThicknessChange(type, bound, clampedValue);
@@ -208,6 +211,7 @@ export const FiltersStep = ({ filters, setFilters, thicknessLimits, onFilterAndS
                   const labels: Record<string, string> = {
                     muros: 'Muros',
                     vigas: 'Vigas',
+                    columnas: 'Columnas',
                     losas: 'Losas',
                     grillas: 'Grillas'
                   };
@@ -342,6 +346,43 @@ export const FiltersStep = ({ filters, setFilters, thicknessLimits, onFilterAndS
                           className="w-4 h-4 text-primary bg-surface border-outline-variant rounded-DEFAULT focus:ring-primary focus:ring-2 cursor-pointer"
                         />
                         <span className="text-sm font-body text-on-surface">{bm.name}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </details>
+
+              {/* Secciones Columnas Expandable */}
+              <details className="group bg-surface border border-outline-variant/40 rounded-xl overflow-hidden">
+                <summary className="font-body text-sm font-semibold text-on-surface p-4 cursor-pointer select-none flex justify-between items-center hover:bg-surface-container-low transition-colors">
+                  <span>Secciones Columnas</span>
+                  <ExpandMoreIcon className="w-5 h-5 text-on-surface-variant transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="p-4 pt-0 border-t border-outline-variant/20">
+                  <div className="flex justify-between items-center mb-3 pt-3">
+                    <button 
+                      onClick={() => setAllSections('columns', true)}
+                      className="text-xs font-semibold text-primary hover:text-primary-container transition-colors"
+                    >
+                      Seleccionar todo
+                    </button>
+                    <button 
+                      onClick={() => setAllSections('columns', false)}
+                      className="text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors"
+                    >
+                      Ninguno
+                    </button>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    {(filters.columns || []).map((col) => (
+                      <label key={col.id} className="flex items-center gap-3 cursor-pointer p-1">
+                        <input 
+                          type="checkbox"
+                          checked={col.checked}
+                          onChange={() => handleSectionToggle('columns', col.id)}
+                          className="w-4 h-4 text-primary bg-surface border-outline-variant rounded-DEFAULT focus:ring-primary focus:ring-2 cursor-pointer"
+                        />
+                        <span className="text-sm font-body text-on-surface">{col.name}</span>
                       </label>
                     ))}
                   </div>
@@ -503,6 +544,64 @@ export const FiltersStep = ({ filters, setFilters, thicknessLimits, onFilterAndS
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         applyLocalThickness('beams', 'max');
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Dimensión Columnas */}
+              <div>
+                <div className="flex justify-between items-center mb-3">
+                  <h3 className="font-body text-xs font-bold text-on-surface-variant tracking-wider uppercase">Dimensión Columnas (mm)</h3>
+                </div>
+                <div className="flex items-center gap-3">
+                  <input 
+                    type="number"
+                    className="w-20 bg-surface-container border border-outline-variant/30 rounded-lg px-2 py-1.5 text-sm font-body text-on-surface text-center focus:outline-none focus:border-primary"
+                    value={localThickness.columns.min}
+                    onChange={(e) => handleLocalThicknessChange('columns', 'min', e.target.value)}
+                    onBlur={() => applyLocalThickness('columns', 'min')}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        applyLocalThickness('columns', 'min');
+                      }
+                    }}
+                  />
+                  <div className="flex-1 h-1 bg-surface-container-high rounded-full relative select-none">
+                    <div 
+                      className="absolute h-full bg-primary rounded-full"
+                      style={{
+                        left: `${(( (filters.thickness.columns?.min ?? 200) - (thicknessLimits.columns?.min ?? 100)) / ((thicknessLimits.columns?.max ?? 1000) - (thicknessLimits.columns?.min ?? 100) || 1)) * 100}%`,
+                        right: `${100 - (((filters.thickness.columns?.max ?? 1000) - (thicknessLimits.columns?.min ?? 100)) / ((thicknessLimits.columns?.max ?? 1000) - (thicknessLimits.columns?.min ?? 100) || 1)) * 100}%`
+                      }}
+                    ></div>
+                    <div 
+                      className="absolute w-4 h-4 bg-primary rounded-full -mt-1.5 -ml-2 shadow ring-2 ring-surface cursor-pointer hover:scale-110 active:scale-125 transition-transform duration-100"
+                      style={{
+                        left: `${(((filters.thickness.columns?.min ?? 200) - (thicknessLimits.columns?.min ?? 100)) / ((thicknessLimits.columns?.max ?? 1000) - (thicknessLimits.columns?.min ?? 100) || 1)) * 100}%`
+                      }}
+                      onMouseDown={(e) => startDrag('columns', 'min', e)}
+                      onTouchStart={(e) => startDrag('columns', 'min', e)}
+                    ></div>
+                    <div 
+                      className="absolute w-4 h-4 bg-primary rounded-full -mt-1.5 -mr-2 shadow ring-2 ring-surface cursor-pointer hover:scale-110 active:scale-125 transition-transform duration-100"
+                      style={{
+                        left: `${(((filters.thickness.columns?.max ?? 1000) - (thicknessLimits.columns?.min ?? 100)) / ((thicknessLimits.columns?.max ?? 1000) - (thicknessLimits.columns?.min ?? 100) || 1)) * 100}%`
+                      }}
+                      onMouseDown={(e) => startDrag('columns', 'max', e)}
+                      onTouchStart={(e) => startDrag('columns', 'max', e)}
+                    ></div>
+                  </div>
+                  <input 
+                    type="number"
+                    className="w-20 bg-surface-container border border-outline-variant/30 rounded-lg px-2 py-1.5 text-sm font-body text-on-surface text-center focus:outline-none focus:border-primary"
+                    value={localThickness.columns.max}
+                    onChange={(e) => handleLocalThicknessChange('columns', 'max', e.target.value)}
+                    onBlur={() => applyLocalThickness('columns', 'max')}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        applyLocalThickness('columns', 'max');
                       }
                     }}
                   />

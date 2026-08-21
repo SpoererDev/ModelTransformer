@@ -11,7 +11,7 @@ import { cleanGridsInModel } from '../utils/gridUtils';
 
 const DEFAULT_FILTERS: FiltersState = {
   testMode: false,
-  elements: { muros: true, vigas: true, losas: true, grillas: true },
+  elements: { muros: true, vigas: true, columnas: true, losas: true, grillas: true },
   levels: [
     { id: 'l1', name: 'Nivel 1', checked: true },
     { id: 'l2', name: 'Nivel 2', checked: true },
@@ -25,12 +25,17 @@ const DEFAULT_FILTERS: FiltersState = {
     { id: 'b1', name: 'Viga 20x40', checked: true },
     { id: 'b2', name: 'Viga 30x60', checked: true }
   ],
+  columns: [
+    { id: 'c1', name: 'Columna 40x40', checked: true },
+    { id: 'c2', name: 'Columna 50x50', checked: true }
+  ],
   slabs: [
     { id: 's1', name: 'Losa Maciza 15cm', checked: true }
   ],
   thickness: {
     walls: { min: 100, max: 400 },
     beams: { min: 200, max: 600 },
+    columns: { min: 200, max: 1000 },
     slabs: { min: 100, max: 250 }
   }
 };
@@ -38,6 +43,7 @@ const DEFAULT_FILTERS: FiltersState = {
 const DEFAULT_LIMITS = {
   walls: { min: 100, max: 400 },
   beams: { min: 200, max: 600 },
+  columns: { min: 200, max: 1000 },
   slabs: { min: 100, max: 250 }
 };
 
@@ -124,16 +130,22 @@ export const BimModelTransformer = () => {
     // 2. Process sections
     const wallsSecs: { id: string, name: string, checked: boolean, thickness: number }[] = [];
     const beamsSecs: { id: string, name: string, checked: boolean, thickness: number }[] = [];
+    const columnsSecs: { id: string, name: string, checked: boolean, thickness: number }[] = [];
     const slabsSecs: { id: string, name: string, checked: boolean, thickness: number }[] = [];
+
+    const columnSecNames = new Set((data.elements.columns || []).map(c => c.section));
+    const beamSecNames = new Set((data.elements.beams || []).map(b => b.section));
+    const wallSecNames = new Set((data.elements.walls || []).map(w => w.section));
+    const slabSecNames = new Set((data.elements.slabs || []).map(s => s.section));
 
     data.sections.forEach((section, index) => {
       const secName = section.code_name;
       const secType = section.type;
       
-      if (secType === 'Wall') {
+      if (secType === 'Wall' || wallSecNames.has(secName)) {
         const thickness = (section.parameters.thickness || 0.2) * 1000;
         if (!wallsSecs.some(s => s.name === secName)) {
-          const existingSec = currentFilters?.walls.find(es => es.name === secName);
+          const existingSec = currentFilters?.walls?.find(es => es.name === secName);
           wallsSecs.push({ 
             id: `wall-${index}`, 
             name: secName, 
@@ -141,10 +153,11 @@ export const BimModelTransformer = () => {
             thickness 
           });
         }
-      } else if (secType === 'Slab') {
+      }
+      if (secType === 'Slab' || slabSecNames.has(secName)) {
         const thickness = (section.parameters.thickness || 0.15) * 1000;
         if (!slabsSecs.some(s => s.name === secName)) {
-          const existingSec = currentFilters?.slabs.find(es => es.name === secName);
+          const existingSec = currentFilters?.slabs?.find(es => es.name === secName);
           slabsSecs.push({ 
             id: `slab-${index}`, 
             name: secName, 
@@ -152,10 +165,23 @@ export const BimModelTransformer = () => {
             thickness 
           });
         }
-      } else if (secType === 'Frame') {
+      }
+      if (secType === 'Column' || columnSecNames.has(secName) || secName.toLowerCase().includes('column') || (secType === 'Frame' && columnSecNames.has(secName))) {
+        const thickness = (section.parameters.width || section.parameters.height || section.parameters.diameter || 0.3) * 1000;
+        if (!columnsSecs.some(s => s.name === secName)) {
+          const existingSec = currentFilters?.columns?.find(es => es.name === secName);
+          columnsSecs.push({ 
+            id: `column-${index}`, 
+            name: secName, 
+            checked: existingSec ? existingSec.checked : true, 
+            thickness 
+          });
+        }
+      }
+      if (secType === 'Beam' || beamSecNames.has(secName) || secName.toLowerCase().includes('beam') || (secType === 'Frame' && !columnSecNames.has(secName))) {
         const thickness = (section.parameters.width || 0.2) * 1000;
         if (!beamsSecs.some(s => s.name === secName)) {
-          const existingSec = currentFilters?.beams.find(es => es.name === secName);
+          const existingSec = currentFilters?.beams?.find(es => es.name === secName);
           beamsSecs.push({ 
             id: `beam-${index}`, 
             name: secName, 
@@ -169,6 +195,7 @@ export const BimModelTransformer = () => {
     // 3. Compute dynamic thickness ranges
     const wallsThs = wallsSecs.map(s => s.thickness);
     const beamsThs = beamsSecs.map(s => s.thickness);
+    const columnsThs = columnsSecs.map(s => s.thickness);
     const slabsThs = slabsSecs.map(s => s.thickness);
 
     const minMax = (arr: number[], defMin: number, defMax: number) => {
@@ -178,12 +205,14 @@ export const BimModelTransformer = () => {
 
     const wallsRange = minMax(wallsThs, 100, 400);
     const beamsRange = minMax(beamsThs, 200, 600);
+    const columnsRange = minMax(columnsThs, 200, 1000);
     const slabsRange = minMax(slabsThs, 100, 250);
 
     // 4. Update limits
     const newLimits = {
       walls: { min: wallsRange.min, max: wallsRange.max },
       beams: { min: beamsRange.min, max: beamsRange.max },
+      columns: { min: columnsRange.min, max: columnsRange.max },
       slabs: { min: slabsRange.min, max: slabsRange.max }
     };
     setThicknessLimits(newLimits);
@@ -191,7 +220,7 @@ export const BimModelTransformer = () => {
     // 5. Build new filters
     const preservedElements = currentFilters 
       ? { ...currentFilters.elements } 
-      : { muros: true, vigas: true, losas: true, grillas: true };
+      : { muros: true, vigas: true, columnas: true, losas: true, grillas: true };
     
     const clamp = (val: number, min: number, max: number) => Math.max(min, Math.min(max, val));
     
@@ -204,6 +233,10 @@ export const BimModelTransformer = () => {
         min: clamp(currentFilters.thickness.beams.min, newLimits.beams.min, newLimits.beams.max),
         max: clamp(currentFilters.thickness.beams.max, newLimits.beams.min, newLimits.beams.max)
       },
+      columns: {
+        min: clamp(currentFilters.thickness.columns?.min ?? newLimits.columns.min, newLimits.columns.min, newLimits.columns.max),
+        max: clamp(currentFilters.thickness.columns?.max ?? newLimits.columns.max, newLimits.columns.min, newLimits.columns.max)
+      },
       slabs: {
         min: clamp(currentFilters.thickness.slabs.min, newLimits.slabs.min, newLimits.slabs.max),
         max: clamp(currentFilters.thickness.slabs.max, newLimits.slabs.min, newLimits.slabs.max)
@@ -211,6 +244,7 @@ export const BimModelTransformer = () => {
     } : {
       walls: { min: wallsRange.min, max: wallsRange.max },
       beams: { min: beamsRange.min, max: beamsRange.max },
+      columns: { min: columnsRange.min, max: columnsRange.max },
       slabs: { min: slabsRange.min, max: slabsRange.max }
     };
 
@@ -220,6 +254,7 @@ export const BimModelTransformer = () => {
       levels: dynamicLevels,
       walls: wallsSecs,
       beams: beamsSecs,
+      columns: columnsSecs,
       slabs: slabsSecs,
       thickness: preservedThickness
     });
@@ -289,6 +324,9 @@ export const BimModelTransformer = () => {
     const checkedBeamsSecs = new Set(
       filters.beams.filter((s) => s.checked).map((s) => s.name)
     );
+    const checkedColumnsSecs = new Set(
+      (filters.columns || []).filter((s) => s.checked).map((s) => s.name)
+    );
     const checkedSlabsSecs = new Set(
       filters.slabs.filter((s) => s.checked).map((s) => s.name)
     );
@@ -346,7 +384,18 @@ export const BimModelTransformer = () => {
 
     // 6. Columnas
     const filteredColumns = (modelData.elements.columns || []).filter((col) => {
+      if (!filters.elements.columnas) return false;
+      if (!checkedLevels.has(col.level)) return false;
+      if (checkedColumnsSecs.size > 0 && !checkedColumnsSecs.has(col.section)) return false;
       if (col.revit_id && hiddenElementIds.has(col.revit_id)) return false;
+
+      const colSec = modelData.sections.find(s => s.code_name === col.section);
+      if (colSec && filters.thickness.columns) {
+        const thickness = (colSec.parameters.width || colSec.parameters.height || colSec.parameters.diameter || 0.3) * 1000;
+        if (thickness < filters.thickness.columns.min || thickness > filters.thickness.columns.max) {
+          return false;
+        }
+      }
       return true;
     });
 
